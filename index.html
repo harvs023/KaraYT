@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081619">
+<title>KaraYT</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e2226'/><circle cx='20' cy='11' r='6' fill='%23ffd23f'/><path d='M15 14l-9 12' stroke='%23ffd23f' stroke-width='5' stroke-linecap='round'/></svg>">
+<style>
+:root{--bg:#0e2226;--deep:#081619;--panel:#173439;--line:#2a4a50;--text:#eef6f4;--dim:#a3bfbd;--code:#ffd23f;--bad:#ff927e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto;overflow:hidden}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;min-height:40px;white-space:nowrap}
+button:hover:not(:disabled),select:hover{border-color:var(--dim)}
+button.go{background:var(--code);border-color:var(--code);color:#1b1600;font-weight:600}
+button.sure{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--code);outline-offset:2px}
+input:not([type=checkbox],[type=range]){background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;min-width:0;min-height:42px}
+input::placeholder{color:var(--dim);opacity:1}
+input[type=range]{accent-color:var(--code);width:110px;cursor:pointer}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+button.ic{padding:0;width:42px;height:42px;display:grid;place-items:center;flex:none}
+button.bare{background:none;border-color:transparent}
+.n{font-variant-numeric:tabular-nums;color:var(--code);font-weight:700}
+a{color:var(--code)}
+
+/* stage */
+#stage{position:relative;background:#000;min-width:0}
+#video{width:100%;height:100%;display:block;border:0}
+#idle{position:absolute;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,90px);padding:24px;flex-wrap:wrap}
+#words{max-width:640px;min-width:0}
+#idle h1{margin:0;font-size:clamp(32px,4.8vw,68px);line-height:1.1;font-weight:700;overflow-wrap:anywhere;text-wrap:balance}
+#idle p{margin:14px 0 0;color:var(--dim);font-size:clamp(17px,1.6vw,23px)}
+#big{font-size:clamp(90px,15vw,210px);line-height:1;color:var(--code);font-weight:700;font-variant-numeric:tabular-nums}
+#idle button{font-size:21px;padding:11px 34px;margin-top:26px}
+.qr{background:#fff;border-radius:10px;padding:12px;width:190px;height:190px}
+.qr svg{display:block;width:100%;height:100%}
+#scan{text-align:center;color:var(--dim)}
+#scan .qr{margin:0 auto 10px}
+
+/* bar */
+#bar{grid-column:1/-1;position:relative;background:var(--deep);border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:12px 18px}
+#prog{position:absolute;left:0;top:-1px;height:3px;background:var(--code);width:0}
+#led{font-size:36px;line-height:1;letter-spacing:.06em;min-width:5.4ch;flex:none}
+#led.empty{color:#6b7c45}
+#what{flex:1;min-width:0}
+#what div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l1{font-size:20px;font-weight:600}
+#l2{color:var(--dim)}
+#what.err #l1{color:var(--bad)}
+#keys{display:flex;gap:8px;align-items:center;flex:none}
+#vol{display:flex;align-items:center;gap:8px;margin:0 6px;color:var(--dim)}
+
+/* side panel */
+#side{width:min(450px,46vw);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+#head{display:flex;align-items:center;border-bottom:1px solid var(--line);flex:none;padding-right:8px}
+#tabs{display:flex;flex:1}
+#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--dim);min-height:54px;padding:8px 6px}
+#tabs button[aria-selected=true]{color:var(--text);border-color:var(--code);font-weight:600}
+.tab{flex:1;min-height:0;display:flex;flex-direction:column}
+.fix{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 24px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+form.row{flex-wrap:nowrap}
+.row button{flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:34px;padding:3px 12px;border-radius:17px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--text);color:var(--deep);border-color:var(--text);font-weight:600}
+.chips select{min-height:34px;padding:3px 8px;border-radius:17px;font-size:15px;max-width:160px}
+.note{color:var(--dim);margin:10px 0}
+.err{color:var(--bad)}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list>li{padding:10px 0;border-bottom:1px solid var(--line)}
+.song{display:flex;align-items:center;gap:10px}
+.song>.t{flex:1;min-width:0;overflow-wrap:anywhere}
+.song small{display:block;color:var(--dim);font-size:14px}
+.bad .t,.bad .n{opacity:.6}
+.fav svg{fill:var(--code);stroke:var(--code)}
+.more{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 2px}
+.more form{width:100%}
+#yt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:var(--panel);border-radius:10px;padding:12px 14px;margin:0 0 8px}
+#ytt{font-weight:600}
+#yt button{background:var(--bg)}
+#yt button.go{background:var(--code)}
+#ytn{grid-column:1/-1;color:var(--dim);font-size:14px}
+h2{font-size:17px;margin:26px 0 8px}
+.scroll>h2:first-child{margin-top:14px}
+.check{display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer}
+.check input{width:20px;height:20px;flex:none;accent-color:var(--code);margin:0}
+#pre{display:flex;gap:12px;align-items:center;margin:12px 0}
+#pre img{width:56px;height:56px;border-radius:50%;background:var(--panel)}
+#pre div{flex:1;min-width:0;overflow-wrap:anywhere}
+#pre small{display:block;color:var(--dim)}
+ol{color:var(--dim);padding-left:22px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:8px 0}
+dt{font-weight:600}dd{margin:0;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:#0b1d20;padding:11px 18px;border-radius:8px;width:max-content;max-width:90vw;font-weight:600}
+
+@media(max-width:1150px){.player #vol{display:none}}
+@media(max-width:820px){.player #led{font-size:26px}.player #brestart,.player #bfull{display:none}}
+
+/* phone remote */
+.remote{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+.remote :is(#stage,#led,#tabset,#close,#bside,#bfull,#prog){display:none}
+.remote #bar{grid-row:1;border-top:0;border-bottom:1px solid var(--line);gap:10px 12px;padding:12px 16px;flex-wrap:wrap}
+.remote #what{flex:1 0 100%}
+.remote #keys{flex:1}
+.remote #vol{flex:1;margin:0 0 0 6px}
+.remote #vol input{flex:1;min-width:0}
+.remote #side{width:auto;border:0}
+.remote #l1{font-size:18px}
+.remote input{font-size:16px}
+.remote .song{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;column-gap:4px;align-items:center}
+.remote .song>*{grid-row:1/3}
+.remote .song>.n{grid-area:1/1;font-size:14px;line-height:1.3}
+.remote .song>.n+.t{grid-area:2/1}
+.remote .song>button:last-child{margin-left:4px}
+</style>
+</head>
+<body class="__ROLE__">
+<main id="stage">
+  <div id="video"></div>
+  <div id="idle">
+    <div id="words"><div id="big" hidden></div><h1 id="ih"></h1><p id="ip"></p><button class="go" id="start">Start</button></div>
+    <div id="scan" hidden><div class="qr"></div>Scan to pick songs<br>from your phone</div>
+  </div>
+</main>
+<aside id="side" aria-label="Songs, queue and settings">
+  <div id="head">
+    <div id="tabs" role="tablist">
+      <button role="tab" data-t="songs">Songs</button>
+      <button role="tab" data-t="queue" id="tabqueue">Queue</button>
+      <button role="tab" data-t="set" id="tabset">Settings</button>
+    </div>
+    <button class="ic bare" id="close" aria-label="Close panel" title="Close (Esc)"></button>
+  </div>
+
+  <section class="tab" id="songs">
+    <div class="fix">
+      <form id="find" class="row"><input id="q" type="text" placeholder="Song, code or YouTube link" autocomplete="off" aria-label="Song, code or YouTube link"><button class="ic bare" type="button" id="qx" aria-label="Clear search" hidden></button></form>
+      <div class="chips" id="chips">
+        <button data-s="all">All</button><button data-s="fav">Favorites</button><button data-s="sung">Sung</button><button data-s="new">Newest</button>
+        <select id="chan" aria-label="Channel"></select>
+      </div>
+      <div class="row" style="flex-wrap:nowrap"><input id="singer" type="text" maxlength="30" placeholder="Singer name (optional)" aria-label="Singer name" autocomplete="off"><button id="random" style="flex:none">Surprise me</button></div>
+    </div>
+    <div class="scroll" id="sscroll">
+      <p class="note" id="info" role="status"></p>
+      <div id="yt" hidden><div id="ytt"></div><button id="ytgo"></button><small id="ytn"></small></div>
+      <ul class="list" id="list"></ul>
+      <p><button id="moreb" hidden>Show more</button></p>
+    </div>
+  </section>
+
+  <section class="tab" id="queue" hidden>
+    <div class="scroll"><ul class="list" id="qlist"></ul><p><button id="clear">Clear queue</button></p></div>
+  </section>
+
+  <section class="tab" id="set" hidden>
+    <div class="scroll">
+      <h2>Add a karaoke channel</h2>
+      <form id="imp" class="row"><input id="link" type="text" placeholder="youtube.com/@channelname" autocomplete="off" aria-label="Channel or playlist link"><button class="go">Check</button></form>
+      <div id="pre" hidden></div>
+      <label class="check"><input type="checkbox" id="only" checked> Only videos with "karaoke" or similar in the title</label>
+      <p id="job" class="note" role="status"></p>
+
+      <h2>Your songbook</h2>
+      <p class="note" id="total"></p>
+      <p class="row"><button id="exp">Export songbook</button><button id="impb">Import songbook</button></p>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <p class="note">Export makes a file you can give to someone. They import it and can sing without a YouTube key. Your key, favorites and history are not in it.</p>
+      <ul class="list" id="chs"></ul>
+      <p class="row"><button id="upd">Update all</button><button id="print">Print songbook</button></p>
+
+      <h2>Between songs</h2>
+      <label class="check"><input type="checkbox" id="o-countdown"> Show who sings next, with a 5 second countdown</label>
+      <label class="check"><input type="checkbox" id="o-score"> Show a score after each song (random, just for fun)</label>
+
+      <h2>Sounds</h2>
+      <label class="check"><input type="checkbox" id="o-sounds"> Videoke sounds (always silent while a song is playing)</label>
+      <div class="row"><input type="range" id="o-soundVolume" min="0" max="100" step="5" aria-label="Sound volume"><button id="stest">Test sounds</button></div>
+
+      <h2>Phone remote</h2>
+      <p class="note" id="phone"></p>
+      <div class="qr" id="qr2"></div>
+
+      <h2>YouTube key</h2>
+      <p class="note" id="keystate"></p>
+      <form id="keyf" class="row"><input id="key" type="password" placeholder="Paste your key here" autocomplete="off" aria-label="YouTube key"><button>Save</button></form>
+      <details style="margin-top:10px"><summary>How to get a free key</summary><ol>
+        <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and make a project.</li>
+        <li>Search for "YouTube Data API v3" and press Enable.</li>
+        <li>Open Credentials, then Create credentials, then API key.</li>
+        <li>If it asks, limit the key to YouTube Data API v3.</li>
+        <li>Copy the key and paste it here.</li></ol></details>
+
+      <h2>Keyboard</h2>
+      <dl><dt>0-9, Enter</dt><dd>Reserve a song by code</dd><dt>S / Q</dt><dd>Open songs / queue</dd><dt>Esc</dt><dd>Close the panel</dd><dt>Space</dt><dd>Pause or play</dd><dt>N</dt><dd>Skip to the next song</dd><dt>R</dt><dd>Restart the song</dd><dt>Up / Down</dt><dd>Volume</dd><dt>F</dt><dd>Full screen</dd></dl>
+      <p class="note" id="ver"></p>
+    </div>
+  </section>
+</aside>
+<footer id="bar">
+  <div id="prog"></div>
+  <div id="led" class="n empty">-----</div>
+  <div id="what" aria-live="polite"><div id="l1"></div><div id="l2"></div></div>
+  <div id="keys">
+    <button class="ic" id="brestart" aria-label="Restart song" title="Restart (R)"></button>
+    <button class="ic" id="bpause" title="Pause or play (Space)"></button>
+    <button class="ic" id="bskip" aria-label="Skip song" title="Skip (N)"></button>
+    <label id="vol"><span id="volic"></span><input type="range" id="volume" min="0" max="100" step="5" aria-label="Volume"></label>
+    <button id="bside" title="Songs (S)">Songs</button>
+    <button class="ic" id="bfull" aria-label="Full screen" title="Full screen (F)"></button>
+  </div>
+</footer>
+<div id="toast" role="status" hidden></div>
+<script src="/qr.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const remote = document.body.classList.contains('remote');
+const PATHS = {
+  close: 'M6 6l12 12M18 6L6 18', restart: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5', pause: 'M8 5v14M16 5v14', play: 'M7 5l12 7-12 7z', skip: 'M5 5l10 7-10 7zM19 5v14',
+  volume: 'M4 9.5v5h3.5L12 18.5v-13L7.500 9.5zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  star: 'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z', dots: 'M5 12h.01M12 12h.01M19 12h.01', up: 'M12 19V5M6 11l6-6 6 6' };
+function icon(n) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', PATHS[n]);
+  if (n === 'dots') p.setAttribute('stroke-width', '3'); s.append(p); return s;
+}
+for (const [id, n] of [['close', 'close'], ['qx', 'close'], ['brestart', 'restart'], ['bskip', 'skip'], ['volic', 'volume'], ['bfull', 'full']]) $(id).append(icon(n));
+
+let st = { current: null, queue: [], job: {}, channels: [], options: {}, count: 0, volume: 100 };
+let typed = '', player, ready = false, started = false, loaded = 0, between = null, playing = false;
+
+async function api(path, body) {
+  let r, j;
+  try {
+    r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    j = await r.json();
+  } catch { throw Error('KaraYT is not running. Open it again on the PC.'); }
+  if (!r.ok) throw Error(j.error);
+  return j;
+}
+// Messages go in the bar on the PC, so nothing ever covers the video. Phones get a pop-up.
+let toastT;
+function tell(t, err) {
+  if (!remote) return say(t, '', err);
+  $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3000);
+}
+const act = (path, body = {}) => api(path, body).then(j => { if (j.message) tell(j.message); return j; }, e => { tell(e.message, true); });
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; }
+function iconButton(n, label, onclick, cls = '') { const b = el('button', { className: 'ic bare ' + cls, title: label, onclick }, icon(n)); b.setAttribute('aria-label', label); return b; }
+// Buttons that delete things ask for a second press.
+function twice(text, ask, fn, props = {}) {
+  const b = el('button', { textContent: text, ...props }); let t;
+  b.onclick = () => {
+    if (b.classList.contains('sure')) { clearTimeout(t); b.classList.remove('sure'); b.textContent = text; return fn(); }
+    b.classList.add('sure'); b.textContent = ask; t = setTimeout(() => { b.classList.remove('sure'); b.textContent = text; }, 4000);
+  };
+  return b;
+}
+const singer = () => $('singer').value.trim();
+const songs = n => `${n.toLocaleString()} song${n === 1 ? '' : 's'}`;
+
+// ----- bar -----
+let flash = null, flashT, match = null;
+function say(a, b, err) { flash = [a, b || (st.current ? 'Now playing: ' + st.current.title : ''), err]; clearTimeout(flashT); flashT = setTimeout(() => { flash = null; bar(); }, 3500); bar(); }
+const withSinger = i => i.singer ? `${i.title} (${i.singer})` : i.title;
+function bar() {
+  $('led').textContent = typed || '-----'; $('led').classList.toggle('empty', !typed);
+  const up = st.queue.length ? 'Next: ' + st.queue.slice(0, 4).map(withSinger).join('  •  ') : 'Nothing else in the queue';
+  let l = typed ? [match ? match.title : 'Type the 5-digit code', match ? 'Press Enter to reserve' : 'Press Esc to clear'] : flash
+    || (st.current ? [withSinger(st.current), up] : remote ? ['Nothing is playing', 'Reserve a song to start'] : ['Type a code, then press Enter', 'Or press S to look for songs']);
+  $('l1').textContent = l[0]; $('l2').textContent = l[1] || ''; $('what').classList.toggle('err', !!l[2]);
+  $('bskip').disabled = $('bpause').disabled = $('brestart').disabled = !st.current;
+  $('bpause').replaceChildren(icon(st.paused ? 'play' : 'pause')); $('bpause').setAttribute('aria-label', st.paused ? 'Play' : 'Pause');
+  if (document.activeElement !== $('volume')) $('volume').value = st.volume;
+}
+async function key(c) {
+  if (typed.length >= 7) return;
+  flash = null; typed += c; match = null; bar(); lookup(); sound('key', +c);
+}
+async function lookup() { const t = typed, j = t && await api('/api/code?c=' + t).catch(() => null); if (j && t === typed) { match = j.song; bar(); } }
+async function enter() {
+  const c = typed; typed = ''; match = null;
+  try { const j = await api('/api/reserve', { code: +c }); say(j.message, 'Code ' + c); } catch (e) { say(e.message, 'Press S to look for songs', true); sound('wrong'); }
+}
+const skip = () => between?.kind === 'score' ? endScore() : st.current && act('/api/next', { qid: st.current.qid });
+
+// ----- sounds (PC only) -----
+// Beeps and chimes are made here with the browser's synthesizer.
+let ac, out;
+const musicOn = () => !!(ready && loaded && ![0, 2].includes(player.getPlayerState()));
+function newOut() { out?.disconnect(); out = ac.createGain(); out.gain.value = (st.options.soundVolume ?? 70) / 100; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); }
+function stopSounds() { if (ac) newOut(); }
+function note(f, at, len, vol, type = 'triangle', cut = 6000) {
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(), l = ac.createBiquadFilter();
+  o.type = type; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = cut;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.setValueAtTime(vol, t + len * .6); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(l); l.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
+}
+function drum(at, f, len, vol) {
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + len * .3);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
+}
+function bells(fs, at, len, vol) {
+  for (const f of fs) for (const [m, v, l] of [[1, 1, 1], [2, .45, .7], [3, .18, .45], [4.2, .08, .25]]) {
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len * l);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + len * l + .02);
+  }
+}
+// Optional recordings: score.mp3 is a drum roll, then a fanfare. voice.mp3 follows when the fanfare fades.
+// Without them, the drum roll and bells above play instead.
+const REVEAL = 2.95, VOICE = 9.61, VOICE_LENGTH = 2.5; // seconds
+const clips = {};
+async function loadClips() { for (const n of ['score', 'voice']) try { clips[n] = await ac.decodeAudioData(await (await fetch(`/snd/${n}.mp3`)).arrayBuffer()); } catch {} }
+function clip(n, at) { if (!clips[n]) return; const s = ac.createBufferSource(); s.buffer = clips[n]; s.connect(out); s.start(ac.currentTime + at); }
+const SOUNDS = {
+  key: d => note(620 + 55 * d, 0, .09, .16, 'square', 2600),
+  wrong: () => { note(233, 0, .18, .2, 'square', 1400); note(175, .2, .34, .2, 'square', 1400); },
+  reserve: () => [659, 784, 1047].forEach((f, i) => note(f, i * .09, i === 2 ? .4 : .12, .3)),
+  tick: left => note(left === 1 ? 1320 : 880, 0, left === 1 ? .22 : .1, .25),
+  score: n => {
+    if (clips.score) { clip('score', 0); if (n >= 90) clip('voice', VOICE); return; }
+    for (let t = 0, i = 0; t < 1.72; i++) { drum(t, i % 2 ? 150 : 165, .14, (.12 + .3 * (t / 1.72) ** 1.5) * (i % 2 ? .8 : 1)); t += .13 - .065 * t / 1.72; }
+    const at = 1.8; drum(at, 70, .5, .6);
+    if (n >= 90) { [523, 659, 784, 1047].forEach((f, i) => bells([f], at + i * .11, .7, .17)); bells([698, 880, 1047], at + .55, .7, .12); bells([784, 988, 1175], at + .85, .7, .12); bells([523, 784, 1047, 1319], at + 1.2, 2.4, .13); }
+    else { [523, 659, 784].forEach((f, i) => bells([f], at + i * .13, .7, .17)); bells([523, 784, 1047], at + .48, 2, .14); }
+  },
+};
+function sound(name, arg) { if (remote || !ac || !st.options.sounds || musicOn()) return; if (ac.state === 'suspended') ac.resume(); SOUNDS[name](arg); }
+
+// ----- player (PC only) -----
+// "between" is the screen shown between two songs: { kind: 'score' | 'next', ... }
+function idle() {
+  if (remote) return;
+  const show = !started || !ready || !st.current || !!between;
+  $('idle').hidden = !show; if (!show) return;
+  $('start').hidden = started && (!between || between.rolling); $('start').textContent = between ? (between.kind === 'score' ? 'Continue' : 'Start now') : 'Start';
+  $('big').hidden = !between; $('scan').hidden = !st.phone || !!between;
+  let h, p;
+  if (between?.kind === 'score' && between.rolling) { h = 'Your score is…'; p = between.title; }
+  else if (between?.kind === 'score') { $('big').textContent = between.score; h = between.score >= 95 ? 'Superstar!' : between.score >= 85 ? 'Great job!' : 'Nice one!'; p = between.who ? `${between.who} sang ${between.title}` : between.title; }
+  else if (between) { $('big').textContent = between.left; h = st.current.title; p = st.current.singer ? `${st.current.singer}, get the mic!` : 'Coming up next'; }
+  else if (!started) { h = 'KaraYT'; p = st.count ? `${songs(st.count)} ready.` + (st.current ? ` ${st.queue.length + 1} in the queue from before.` : '') : 'Press Start, then import a songbook file or add a karaoke channel.'; }
+  else if (st.current) { h = 'Loading…'; p = 'If this takes long, check your internet connection.'; }
+  else { h = 'What are we singing?'; p = st.count ? 'Type a song code and press Enter, or press S to look for songs.' : 'Import a songbook file or add a karaoke channel in Settings.'; }
+  $('ih').textContent = h; $('ip').textContent = p;
+}
+let tick;
+function endBetween() { clearTimeout(tick); between = null; }
+function countdown() {
+  if (between?.kind !== 'next') return;
+  if (between.left <= 0) return playNow();
+  idle(); sound('tick', between.left); tick = setTimeout(() => { if (between) { between.left--; countdown(); } }, 1000);
+}
+function playNow() {
+  endBetween(); stopSounds(); if (!st.current) return idle();
+  loaded = st.current.qid; playing = false; player.loadVideoById(st.current.videoId); idle();
+}
+let seen = 0; // the song we last reacted to
+function sync() {
+  if (remote) return;
+  if (ready) {
+    const c = st.current;
+    if (!c) { if (loaded || (between && between.kind === 'next')) { if (between?.kind !== 'score') endBetween(); if (loaded) player.stopVideo(); loaded = 0; } seen = 0; }
+    else if (seen !== c.qid && between?.kind !== 'score') {
+      const follows = seen !== 0 || between; endBetween(); seen = c.qid;
+      if (loaded) player.stopVideo(); loaded = 0;
+      if (follows && st.options.countdown) { between = { kind: 'next', left: 5 }; countdown(); } else playNow();
+    }
+  }
+  idle();
+}
+function endScore() {
+  if (between?.kind !== 'score') return;
+  endBetween(); stopSounds(); api('/api/score-done', {}).catch(() => {});
+  if (st.current) seen = -1; sync();
+}
+function finished() {
+  const c = st.current, q = loaded;
+  if (!c || q !== c.qid) return;
+  loaded = 0;
+  const go = () => api('/api/finished', { qid: q, score: !!st.options.score }).catch(() => {});
+  if (!st.options.score) return go();
+  between = { kind: 'score', score: 78 + Math.floor(Math.random() * 23), title: c.title, who: c.singer, rolling: true }; idle(); go(); sound('score', between.score);
+  const heard = ac && st.options.sounds && clips.score, b = between, end = Date.now() + (heard ? REVEAL * 1000 : 1800);
+  const spin = () => {
+    if (between !== b) return;
+    if (Date.now() < end) { $('big').textContent = 60 + Math.floor(Math.random() * 40); tick = setTimeout(spin, 70); return; }
+    b.rolling = false; idle();
+    tick = setTimeout(endScore, heard ? (VOICE + (b.score >= 90 ? VOICE_LENGTH + .4 : .6) - REVEAL) * 1000 : 5000);
+  };
+  clearTimeout(tick); spin();
+}
+function togglePause() {
+  if (remote) return act('/api/control', { do: 'pause' });
+  if (!ready || !loaded) return;
+  player.getPlayerState() === 2 ? player.playVideo() : player.pauseVideo();
+}
+function restart() { if (remote) return act('/api/control', { do: 'restart' }); if (ready && loaded) { player.seekTo(0, true); player.playVideo(); } }
+let volT, volSet = -1;
+function setVolume(v) {
+  v = Math.max(0, Math.min(100, v)); st.volume = v; $('volume').value = v; applyVolume();
+  clearTimeout(volT); volT = setTimeout(() => act('/api/control', { do: 'volume', value: v }), 150);
+}
+function applyVolume() { if (ready && volSet !== st.volume) { volSet = st.volume; player.setVolume(st.volume); if (st.volume) player.unMute(); } }
+$('start').onclick = () => {
+  if (between) return between.kind === 'score' ? endScore() : playNow();
+  started = true; idle();
+  if (!ac) { try { ac = new AudioContext(); newOut(); loadClips(); } catch { ac = null; } }
+  if (!st.count) openSide('set');
+  const s = el('script', { src: 'https://www.youtube.com/iframe_api' });
+  s.onerror = () => { s.remove(); started = false; idle(); $('ip').textContent = 'Could not load the YouTube player. Check your internet, then press Start again.'; };
+  document.head.append(s);
+};
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('video', { width: '100%', height: '100%', playerVars: { autoplay: 1, playsinline: 1, rel: 0, fs: 0, origin: location.origin },
+    events: {
+      onReady: () => { ready = true; applyVolume(); sync(); },
+      onStateChange: e => {
+        if (!st.current || loaded !== st.current.qid) return;
+        if (e.data === 0) finished();
+        if (e.data === 1) { if (!playing) { playing = true; api('/api/played', { qid: loaded }).catch(() => {}); } }
+        if (e.data === 1 || e.data === 2) api('/api/paused', { qid: loaded, paused: e.data === 2 }).catch(() => {});
+      },
+      onError: e => {
+        const q = loaded;
+        if ([100, 101, 150].includes(e.data)) { say('This video cannot be played here', 'Going to the next song', true); setTimeout(() => api('/api/failed', { qid: q }).catch(() => {}), 3000); }
+        else say('YouTube player error ' + e.data, 'Press N to skip this song', true);
+      } } });
+};
+if (!remote) setInterval(() => {
+  const d = ready && loaded && player.getDuration?.();
+  $('prog').style.width = d ? Math.min(100, player.getCurrentTime() / d * 100) + '%' : 0;
+}, 500);
+
+// ----- side panel -----
+function openSide(t) { $('side').hidden = false; tab(t); $('bside').textContent = 'Close'; if (t === 'songs') { $('q').focus(); $('q').select(); } }
+function closeSide() { if (remote) return; $('side').hidden = true; $('bside').textContent = 'Songs'; document.activeElement?.blur(); }
+const shown = t => !$('side').hidden && !$(t).hidden;
+const toggle = t => shown(t) ? closeSide() : openSide(t);
+function tab(t) {
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.t === t);
+  for (const s of ['songs', 'queue', 'set']) $(s).hidden = s !== t;
+}
+$('tabs').onclick = e => e.target.dataset.t && tab(e.target.dataset.t);
+$('close').onclick = closeSide;
+
+// ----- songs -----
+const isLink = t => /(youtu\.be\/|youtube\.com\/)/i.test(t);
+let show = 'all', open_ = 0, results = [], findT, findN = 0;
+function songRow(s) {
+  const waiting = [st.current, ...st.queue].some(i => i?.code === s.code);
+  const sub = s.bad ? 'Could not be played' : [waiting ? 'In the queue' : '', s.channel, s.plays ? `sung ${s.plays === 1 ? 'once' : s.plays + ' times'}` : ''].filter(Boolean).join(' • ');
+  const li = el('li', { className: s.bad ? 'bad' : '' }, el('div', { className: 'song' },
+    el('span', { className: 'n', textContent: s.code }), el('div', { className: 't' }, s.title, el('small', { textContent: sub })),
+    iconButton('star', s.fav ? 'Remove from favorites' : 'Add to favorites', async () => { if (await act('/api/favorite', { code: s.code, on: !s.fav })) { s.fav = !s.fav; draw(); } }, s.fav ? 'fav' : ''),
+    iconButton('dots', 'More for this song', () => { open_ = open_ === s.code ? 0 : s.code; draw(); }),
+    el('button', { textContent: s.bad ? 'Retry' : 'Reserve', onclick: () => act('/api/reserve', { code: s.code, retry: s.bad, singer: singer() }) })));
+  if (open_ === s.code) {
+    const m = el('div', { className: 'more' }, el('button', { textContent: 'Play next', onclick: () => act('/api/reserve', { code: s.code, retry: s.bad, singer: singer(), first: true }) }));
+    if (!remote) {
+      const inp = el('input', { type: 'text', value: s.title, ariaLabel: 'Song title' });
+      m.append(twice('Delete song', 'Press again to delete', async () => { if (await act('/api/delete-song', { code: s.code })) { results = results.filter(x => x !== s); draw(); } }),
+        el('form', { className: 'row', onsubmit: async e => { e.preventDefault(); if (await act('/api/rename', { code: s.code, title: inp.value })) { s.title = inp.value.trim(); open_ = 0; draw(); } } }, inp, el('button', { textContent: 'Save title' })));
+    }
+    li.append(m);
+  }
+  return li;
+}
+let mode = 'book';
+// The box under the search: offers YouTube when the songbook does not have the song.
+function ytBox(q) {
+  const link = isLink(q), b = $('ytgo');
+  $('yt').hidden = !q; b.className = link ? 'go' : '';
+  if (mode === 'yt') { $('ytt').textContent = 'Results from YouTube'; b.textContent = 'Back to songbook'; b.disabled = false; $('ytn').textContent = 'Reserving one also saves it to your songbook.'; return; }
+  $('ytt').textContent = link ? 'YouTube link' : 'Not in the songbook?'; b.textContent = link ? 'Add and reserve' : 'Search YouTube instead'; b.disabled = !link && !st.hasKey;
+  $('ytn').textContent = link ? 'This saves the video to your songbook. No YouTube key needed.'
+    : (st.hasKey ? 'Or copy' : `Searching needs a YouTube key${remote ? ', added on the PC' : ', added in Settings'}. Or copy`) + ' a YouTube link and paste it in the search box.';
+}
+const draw = () => { if (mode === 'book') $('list').replaceChildren(...results.map(songRow)); };
+async function find(add) {
+  const q = $('q').value.trim(), n = ++findN;
+  $('qx').hidden = !q;
+  for (const b of $('chips').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.s === show);
+  $('info').className = 'note'; mode = 'book'; ytBox(q);
+  if (isLink(q)) { results = []; draw(); $('moreb').hidden = true; $('info').textContent = ''; return; }
+  let j;
+  try { j = await api('/api/find?' + new URLSearchParams({ q, show, channel: $('chan').value, from: add ? results.length : 0 })); }
+  catch (e) { if (n === findN) { $('info').textContent = e.message; $('info').className = 'note err'; } return; }
+  if (n !== findN) return;
+  results = add ? results.concat(j.songs) : j.songs; draw();
+  if (!add) { open_ = 0; $('sscroll').scrollTop = 0; }
+  $('moreb').hidden = results.length >= j.total;
+  $('info').textContent = !st.count ? 'The songbook is empty. Import a songbook file or add a channel in Settings on the PC, or paste a YouTube link here.' : j.total ? songs(j.total)
+    : q ? 'No songs found.' : show === 'fav' ? 'No favorites yet. Press the star on a song.' : show === 'sung' ? 'Songs you sing will show up here.' : 'No songs here.';
+}
+$('q').oninput = () => { clearTimeout(findT); findT = setTimeout(find, 120); };
+$('qx').onclick = () => { $('q').value = ''; find(); $('q').focus(); };
+$('chips').onclick = e => { if (e.target.dataset.s) { show = e.target.dataset.s; find(); } };
+$('chan').onchange = () => find();
+$('moreb').onclick = () => find(true);
+$('random').onclick = () => act('/api/random', { singer: singer() });
+async function youtube(q) {
+  const n = ++findN; mode = 'yt'; ytBox(q); $('list').replaceChildren(); $('moreb').hidden = true; $('info').className = 'note'; $('info').textContent = 'Searching YouTube…';
+  try {
+    const j = await api('/api/youtube?q=' + encodeURIComponent(q)); if (n !== findN) return;
+    $('info').textContent = j.videos.length ? `${j.videos.length} video${j.videos.length === 1 ? '' : 's'}` : 'Nothing found on YouTube.';
+    $('list').replaceChildren(...j.videos.map(v => el('li', {}, el('div', { className: 'song' }, el('div', { className: 't' }, v.title, el('small', { textContent: v.channel })), el('button', { textContent: 'Reserve', onclick: () => act('/api/reserve-video', { ...v, singer: singer() }) })))));
+  } catch (x) { if (n === findN) { $('info').textContent = x.message; $('info').className = 'note err'; } }
+}
+async function addLink(q) { if (await act('/api/reserve-link', { link: q, singer: singer() })) { $('q').value = ''; find(); } }
+$('ytgo').onclick = () => { const q = $('q').value.trim(); if (mode === 'yt') find(); else if (isLink(q)) addLink(q); else if (q) youtube(q); };
+$('find').onsubmit = async e => {
+  e.preventDefault(); clearTimeout(findT);
+  const q = $('q').value.trim(); if (!q) return;
+  if (isLink(q)) return addLink(q);
+  if (/^\d{5,7}$/.test(q)) { if (await act('/api/reserve', { code: +q, singer: singer() })) { $('q').value = ''; find(); } return; }
+  find(); // YouTube is only searched when its button is pressed, because searches are limited
+};
+
+// ----- settings -----
+$('imp').onsubmit = async e => {
+  e.preventDefault(); const link = $('link').value, b = $('imp').querySelector('button'); b.disabled = true; b.textContent = 'Checking…';
+  const p = await act('/api/preview', { link }); b.disabled = false; b.textContent = 'Check'; if (!p) return;
+  const img = p.picture && /^https:/.test(p.picture) ? el('img', { src: p.picture, alt: '', referrerPolicy: 'no-referrer' }) : null;
+  $('pre').replaceChildren(...[img, el('div', {}, p.name, el('small', { textContent: (p.videos ? `${p.videos.toLocaleString()} videos` : 'Video count unknown') + (p.known ? ', already added' : '') })),
+    el('button', { className: 'go', textContent: 'Import', onclick: async () => { if (await act('/api/import', { link, all: !$('only').checked })) { $('pre').hidden = true; $('link').value = ''; } } }),
+    el('button', { textContent: 'Cancel', onclick: () => $('pre').hidden = true })].filter(Boolean));
+  $('pre').hidden = false;
+};
+$('keyf').onsubmit = async e => { e.preventDefault(); if ($('key').value.trim() && await act('/api/key', { key: $('key').value })) $('key').value = ''; };
+$('exp').onclick = () => { el('a', { href: '/api/export', download: '' }).click(); say('Songbook exported', 'Look in your Downloads folder'); };
+$('impb').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch {}
+  if (!data || typeof data !== 'object') return say('That is not a KaraYT songbook file', '', true);
+  $('impb').disabled = true; await act('/api/import-book', data); $('impb').disabled = false;
+};
+$('upd').onclick = () => act('/api/update');
+$('print').onclick = () => open('/songbook');
+for (const o of ['countdown', 'score', 'sounds']) $('o-' + o).onchange = e => act('/api/option', { name: o, on: e.target.checked });
+$('o-soundVolume').onchange = e => { act('/api/option', { name: 'soundVolume', value: +e.target.value }); e.target.blur(); };
+$('stest').onclick = () => {
+  if (!ac) return say('Press Start first, then test the sounds', '');
+  if (!st.options.sounds) return say('Sounds are turned off', 'Tick the box above to turn them on');
+  if (musicOn()) return say('Sounds stay silent while a song is playing', 'Pause the song to test them');
+  stopSounds(); sound('score', 100);
+};
+const clearB = twice('Clear queue', 'Press again to clear', () => act('/api/clear')); clearB.id = 'clear'; $('clear').replaceWith(clearB);
+
+let last = '', qrFor;
+function render() {
+  bar(); sync(); applyVolume();
+  $('tabqueue').textContent = st.queue.length ? `Queue (${st.queue.length})` : 'Queue';
+  const row = (i, label, ...b) => el('li', {}, el('div', { className: 'song' }, el('span', { className: 'n', textContent: i.code }), el('div', { className: 't' }, i.title, el('small', { textContent: i.singer ? `${label} • ${i.singer}` : label })), ...b));
+  $('qlist').replaceChildren(...(st.current ? [row(st.current, 'Now playing', el('button', { textContent: 'Skip', onclick: skip }))] : [el('li', { className: 'note' }, 'The queue is empty. Reserve a song to start.')]),
+    ...st.queue.map((i, n) => row(i, n ? `Number ${n + 1} in line` : 'Up next', n ? iconButton('up', 'Move up', () => act('/api/move', { qid: i.qid })) : null, el('button', { textContent: 'Remove', onclick: () => act('/api/remove', { qid: i.qid }) }))));
+  $('clear').hidden = !st.queue.length;
+  const key = JSON.stringify([st.channels, st.job.busy, st.count]);
+  if (key !== last) {
+    last = key;
+    const was = $('chan').value;
+    $('chan').replaceChildren(el('option', { value: '', textContent: 'Every channel' }), ...st.channels.map(c => el('option', { value: c.id, textContent: c.name }))); $('chan').value = was; if ($('chan').selectedIndex < 0) $('chan').value = ''; $('chan').hidden = st.channels.length < 2;
+    $('chs').replaceChildren(...st.channels.map(c => el('li', {}, el('div', { className: 'song' }, el('div', { className: 't' }, c.name, el('small', { textContent: `${songs(c.songs)}, updated ${new Date(c.updated).toLocaleDateString()}` })),
+      twice('Remove', 'Remove all its songs?', () => act('/api/remove-channel', { id: c.id }), { disabled: !!st.job.busy })))));
+    if (!open_ && mode === 'book') find();
+  } else if (!open_) draw();
+  $('job').textContent = st.job.text || (st.hasKey ? 'Paste a channel or playlist link. Every song gets its own code.' : 'This needs a free YouTube key. Add yours further down.'); $('job').className = 'note' + (st.job.error ? ' err' : '');
+  $('upd').disabled = !!st.job.busy; $('upd').hidden = !st.channels.length || !st.hasKey; $('exp').disabled = !st.count; $('impb').disabled = !!st.job.busy;
+  $('total').textContent = `${songs(st.count)} in total.` + (st.channels.length && st.hasKey ? ' Update about once a month to get new songs.' : '');
+  for (const o in st.options) if (o !== 'soundVolume') $('o-' + o).checked = st.options[o]; else if (document.activeElement !== $('o-soundVolume')) $('o-soundVolume').value = st.options[o];
+  if (out && st.options.soundVolume != null) out.gain.value = st.options.soundVolume / 100;
+  if (mode === 'book') ytBox($('q').value.trim());
+  $('keystate').textContent = st.hasKey ? 'Your key is saved. Paste a new one to replace it.' : 'Needed for adding channels and searching YouTube. Codes and pasted links work without it.';
+  $('phone').textContent = st.phone ? `Connect the phone to the same Wi-Fi, then scan this or open ${st.phone}` : 'This PC is not on a network right now.';
+  $('ver').textContent = st.version ? 'KaraYT version ' + st.version : '';
+  if (qrFor !== st.phone && window.qrcode) {
+    qrFor = st.phone;
+    for (const d of document.querySelectorAll('.qr')) { d.hidden = !st.phone; if (st.phone) { const q = qrcode(0, 'M'); q.addData(st.phone); q.make(); d.innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } }
+  }
+}
+
+// ----- controls -----
+const press = (id, fn) => $(id).onclick = e => { e.currentTarget.blur(); fn(); };
+press('bskip', () => skip()); press('bpause', togglePause); press('brestart', restart);
+press('bside', () => $('side').hidden ? openSide('songs') : closeSide());
+const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => say('Press F11 for full screen', ''));
+press('bfull', fullscreen);
+$('volume').oninput = e => setVolume(+e.target.value);
+$('volume').onchange = e => e.target.blur();
+addEventListener('keydown', e => {
+  if (remote || e.ctrlKey || e.altKey || e.metaKey) return;
+  const box = e.target.matches('input:not([type=checkbox],[type=range]),select');
+  if (e.key === 'Escape') { if (typed) { typed = ''; match = null; bar(); } else closeSide(); return; }
+  if (box) return;
+  const k = e.key.toLowerCase(), onButton = e.target.matches('button,a,summary,input');
+  if (/^\d$/.test(k)) { e.preventDefault(); key(k); }
+  else if (k === 'enter' && typed) { e.preventDefault(); enter(); }
+  else if ((k === 'enter' || k === ' ') && onButton) return;
+  else if (k === 'enter' && between) between.kind === 'score' ? endScore() : playNow();
+  else if (k === 'backspace') { typed = typed.slice(0, -1); match = null; flash = null; bar(); lookup(); }
+  else if (k === ' ') { e.preventDefault(); togglePause(); }
+  else if (k === 'arrowup' || k === 'arrowdown') { if ($('side').hidden) { e.preventDefault(); setVolume(st.volume + (k === 'arrowup' ? 5 : -5)); say('Volume ' + st.volume, ''); } }
+  else if (e.repeat) return;
+  else if (k === 'n') skip();
+  else if (k === 'r') restart();
+  else if (k === 'f') fullscreen();
+  else if (k === 's') { e.preventDefault(); toggle('songs'); }
+  else if (k === 'q') { e.preventDefault(); toggle('queue'); }
+});
+// Clicking the video moves the keyboard into YouTube's player. Bring it back so codes keep working.
+addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); } }, 300));
+
+if (remote) { try { $('singer').value = localStorage.getItem('singer') || ''; } catch {} $('singer').oninput = () => { try { localStorage.setItem('singer', singer()); } catch {} }; $('singer').placeholder = 'Your name (optional)'; }
+let newest = -1; // the latest reservation we know about
+const ev = new EventSource('/api/events');
+ev.addEventListener('state', e => { 
+  const now = JSON.parse(e.data), top = Math.max(0, ...[now.current, ...now.queue].filter(Boolean).map(i => i.qid));
+  if (newest >= 0 && top > newest) sound('reserve'); newest = Math.max(newest, top);
+  st = now; render();
+});
+ev.addEventListener('control', e => { if (remote) return; const d = JSON.parse(e.data).do; d === 'pause' ? togglePause() : d === 'continue' ? endScore() : restart(); });
+ev.onerror = () => { $('l1').textContent = 'Not connected'; $('l2').textContent = 'Open KaraYT again on the PC'; };
+tab('songs'); if (!remote) $('side').hidden = true;
+bar(); idle();
+</script>
+</body>
+</html>

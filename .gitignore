@@ -1,0 +1,15 @@
+# Personal data: never commit these
+settings.json
+songbook*.json
+karayt-songbook*.json
+session.json
+search-cache.json
+*.tmp
+
+# Sound recordings stay on your own PC (see snd/README.md)
+snd/*.mp3
+sounds/
+
+# Build output
+node_modules/
+dist/

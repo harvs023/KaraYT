@@ -1,0 +1,10 @@
+{
+  "name": "karayt",
+  "version": "12.0.0",
+  "private": true,
+  "description": "A home karaoke machine that plays YouTube karaoke videos, with song codes and phone remotes",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "build": "node build.js" },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "postject": "1.0.0-alpha.6" }
+}
